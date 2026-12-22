@@ -11,7 +11,6 @@ import androidx.core.content.ContextCompat
 import ua.x44to.shiftplanner.MainActivity
 import ua.x44to.shiftplanner.data.L
 import ua.x44to.shiftplanner.data.Store
-import ua.x44to.shiftplanner.data.nextAlarm
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
