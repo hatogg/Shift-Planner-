@@ -53,6 +53,7 @@ class AlarmTest {
     @After
     fun tearDown() {
         ctx.stopService(Intent(ctx, AlarmService::class.java))
+        shell("locksettings clear --old 1111")
         Alarms.clear(ctx, Alarms.EXTRA)
         Store.update { AppData() }
         L.override = null
@@ -132,6 +133,7 @@ class AlarmTest {
             AppData(types = listOf(t), days = mapOf("$date" to DayEntry("d"), "${date.plusDays(1)}" to DayEntry("d")))
         }
         assertNotNull(next())
+        shell("locksettings set-pin 1111")  // справжній екран блокування, як на телефоні
         shell("input keyevent KEYCODE_SLEEP")
         waitFor(150_000, "ringing") { AlarmService.ringing.value != null }
         assertTrue("too early", !LocalDateTime.now().isBefore(start.minusMinutes(1).withSecond(0).withNano(0)))
