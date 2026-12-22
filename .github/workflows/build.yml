@@ -54,6 +54,16 @@ jobs:
         with:
           name: ShiftPlanner-apk
           path: ShiftPlanner-*.apk
+      # тестова збірка PR — чернетка: її бачить лише власник, у «останній реліз» вона не потрапляє
+      - name: Test draft
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.name }}
+        run: |
+          tag="test-pr${{ github.event.number }}"
+          gh release delete "$tag" --yes 2>/dev/null || true
+          gh release create "$tag" "ShiftPlanner-$V.apk" --draft --target "$GITHUB_SHA" --title "TEST $V (not for release)" --notes "Test build of PR #${{ github.event.number }}"
       - name: Publish to the release
         if: github.event_name != 'pull_request'
         env:
@@ -111,6 +121,14 @@ jobs:
         if: always()
         run: |
           tail -c 3000 instrument.log 2>/dev/null | python3 -c "import sys; t=sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'); print('::notice title=alarm test::' + (t or 'no instrument.log'))"
+      - name: Screenshots to a draft
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="test-pr${{ github.event.number }}-shots"
+          gh release delete "$tag" --yes 2>/dev/null || true
+          ls shots/*.png && gh release create "$tag" shots/*.png --draft --title "TEST screenshots" --notes "" || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
