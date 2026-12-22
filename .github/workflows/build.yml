@@ -67,7 +67,53 @@ jobs:
             cat > notes.md <<'NOTES'
           **Як встановити:** завантажте `.apk` нижче на телефоні, відкрийте його й дозвольте встановлення з цього джерела. Нові версії ставляться поверх старої, дані зберігаються.
 
-          Календар змін: свої типи змін (назва, колір, час), шаблони графіка (2/2, день-ніч тощо), нотатки, статистика годин і заробітку, віджет на головний екран.
+          Календар змін: свої типи змін (назва, колір, час), шаблони графіка (2/2, день-ніч тощо), будильник за графіком, нотатки, статистика годин і заробітку, віджет на головний екран.
           NOTES
             gh release create "$tag" "ShiftPlanner-$V.apk" --target "$GITHUB_SHA" --title "Shift Planner $V" --notes-file notes.md
           fi
+
+  # Будильник на справжньому Android: ставиться, дзвонить на заблокованому екрані, вимикається, переживає зміну графіка
+  alarm:
+    name: Alarm test (emulator)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleDebugAndroidTest --console=plain 2>&1 | tee build.log
+      - name: Why the build failed
+        if: failure() && steps.build.outcome == 'failure'
+        run: python3 .github/annotate.py build.log
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Ring in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_7
+          script: bash .github/alarm-test.sh
+      - name: Test log
+        if: always()
+        run: |
+          tail -c 3000 instrument.log 2>/dev/null | python3 -c "import sys; t=sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'); print('::notice title=alarm test::' + (t or 'no instrument.log'))"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: alarm-shots
+          path: shots/
+          if-no-files-found: ignore

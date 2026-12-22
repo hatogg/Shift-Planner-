@@ -60,10 +60,11 @@ fun DaySheet(date: LocalDate, data: AppData, onDismiss: () -> Unit) {
     val entry = data.entry(date)
     var shiftId by remember(date) { mutableStateOf(entry.shiftId) }
     var note by remember(date) { mutableStateOf(entry.note) }
+    var noAlarm by remember(date) { mutableStateOf(entry.noAlarm) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     fun save() {
-        Store.setDay(date, DayEntry(shiftId, note.trim()))
+        Store.setDay(date, DayEntry(shiftId, note.trim(), noAlarm && shiftId != null))
         onDismiss()
     }
 
@@ -92,6 +93,12 @@ fun DaySheet(date: LocalDate, data: AppData, onDismiss: () -> Unit) {
                     onClick = { shiftId = null },
                     label = { Text(L.dayOff) },
                 )
+            }
+            if (data.type(shiftId)?.alarmMin != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { noAlarm = !noAlarm }) {
+                    Text(L.wakeThisDay, modifier = Modifier.weight(1f))
+                    Switch(checked = !noAlarm, onCheckedChange = { noAlarm = !it })
+                }
             }
             OutlinedTextField(
                 value = note,

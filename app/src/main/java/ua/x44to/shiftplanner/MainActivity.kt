@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import ua.x44to.shiftplanner.alarm.Alarms
 import ua.x44to.shiftplanner.data.L
 import ua.x44to.shiftplanner.data.Store
 import ua.x44to.shiftplanner.ui.CalendarScreen
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(applicationContext)
+        Alarms.reschedule(applicationContext)  // телефон міг примусово зупинити застосунок і стерти будильник
         enableEdgeToEdge()
         setContent {
             ShiftTheme {

@@ -2,6 +2,7 @@ package ua.x44to.shiftplanner.data
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -67,6 +68,46 @@ object L {
     val hoursShort get() = t("год", "h")
     val minShort get() = t("хв", "min")
     val notesThisMonth get() = t("Нотатки цього місяця", "Notes this month")
+
+    // будильник
+    val alarm get() = t("Будильник", "Alarm")
+    val alarmTime get() = t("Дзвонити о", "Ring at")
+    val alarmOff get() = t("Будильник вимкнено", "Alarm is off")
+    val alarmOffHint get() = t("Відкрийте зміну нижче й увімкніть будильник. Далі він дзвонить сам за графіком.",
+        "Open a shift below and turn on its alarm. It then rings by itself, following your schedule.")
+    val alarmNone get() = t("Немає змін із будильником", "No upcoming shifts with an alarm")
+    val alarmOnHint get() = t("У вихідні мовчить. Зміниться графік — зміниться й будильник.",
+        "Silent on days off. When the schedule changes, so does the alarm.")
+    val alarmBrand get() = t("На realme, OPPO, Xiaomi ще увімкніть застосунку «Автозапуск» у налаштуваннях телефона.",
+        "On realme, OPPO and Xiaomi also allow “Auto launch” for the app in the phone settings.")
+    val alarmTestBtn get() = t("Перевірити: дзвінок за 10 секунд", "Test: ring in 10 seconds")
+    val alarmTestSoon get() = t("Заблокуйте екран і чекайте", "Lock the screen and wait")
+    val alarmTest get() = t("Перевірка будильника", "Alarm test")
+    val alarmTestText get() = t("Усе працює", "It works")
+    val alarmMissed get() = t("Пропущений будильник", "Missed alarm")
+    val snooze get() = t("Ще 10 хвилин", "10 more minutes")
+    val stopAlarm get() = t("Вимкнути", "Stop")
+    val wakeThisDay get() = t("Будильник цього дня", "Alarm on this day")
+    val fix get() = t("Дозволити", "Allow")
+    val needNotifications get() = t("Сповіщення заборонені: вікно будильника не з'явиться.",
+        "Notifications are blocked: the alarm window will not appear.")
+    val needFullScreen get() = t("Не дозволено показ на весь екран: на заблокованому телефоні буде лише сповіщення.",
+        "Full-screen display is not allowed: a locked phone will show only a notification.")
+    val needBattery get() = t("Телефон може приспати застосунок. У розділі «Батарея» дозвольте роботу у фоні без обмежень.",
+        "The phone may put the app to sleep. Under Battery, allow unrestricted background use.")
+
+    fun shiftAt(start: String) = t("Початок о $start", "Starts at $start")
+
+    fun alarmNext(at: LocalDateTime) = t("Задзвонить: ", "Next alarm: ") + dayShort(at.toLocalDate()) + ", " +
+        "%02d:%02d".format(at.hour, at.minute)
+
+    fun before(min: Int): String {
+        val h = min / 60
+        val m = min % 60
+        val s = listOfNotNull(if (h > 0) "$h $hoursShort" else null, if (m > 0 || h == 0) "$m $minShort" else null)
+            .joinToString(" ")
+        return t("за $s до початку", "$s before the start")
+    }
 
     fun months(n: Int): String {
         if (!ukr) return if (n == 1) "1 month" else "$n months"
