@@ -38,6 +38,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -62,6 +63,7 @@ import ua.x44to.shiftplanner.data.Pattern
 import ua.x44to.shiftplanner.data.SHIFT_COLORS
 import ua.x44to.shiftplanner.data.ShiftType
 import ua.x44to.shiftplanner.data.Store
+import ua.x44to.shiftplanner.data.minutesBefore
 import ua.x44to.shiftplanner.data.parseTime
 
 @Composable
@@ -71,6 +73,7 @@ fun ShiftsScreen(modifier: Modifier = Modifier) {
     var editPattern by remember { mutableStateOf<Pattern?>(null) }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+        item { SectionTitle(L.alarm); AlarmCard(data); Spacer(Modifier.height(12.dp)) }
         item { SectionTitle(L.shiftTypes) }
         items(data.types, key = { "t" + it.id }) { t ->
             ElevatedCard(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { editType = t }) {
@@ -80,7 +83,8 @@ fun ShiftsScreen(modifier: Modifier = Modifier) {
                     headlineContent = { Text(t.name, fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
                         Text(t.timeRange() + " · " + L.hours(t.hours()) +
-                            if (t.breakMin > 0) " (−${t.breakMin} ${L.minShort})" else "")
+                            (if (t.breakMin > 0) " (−${t.breakMin} ${L.minShort})" else "") +
+                            (alarmClock(t.start, t.alarmMin)?.let { "\n${L.alarm}: $it" } ?: ""))
                     },
                 )
             }
@@ -157,18 +161,29 @@ private fun ShiftTypeDialog(initial: ShiftType, isNew: Boolean, onDismiss: () ->
     var start by remember { mutableStateOf(initial.start) }
     var end by remember { mutableStateOf(initial.end) }
     var breakMin by remember { mutableStateOf(if (initial.breakMin > 0) initial.breakMin.toString() else "") }
-    var picking by remember { mutableStateOf<String?>(null) }  // "start" / "end"
+    var picking by remember { mutableStateOf<String?>(null) }  // "start" / "end" / "alarm"
+    var alarmMin by remember { mutableStateOf(initial.alarmMin) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     picking?.let { which ->
-        val cur = parseTime(if (which == "start") start else end)
+        val cur = parseTime(
+            when (which) {
+                "start" -> start
+                "end" -> end
+                else -> alarmClock(start, alarmMin) ?: start
+            },
+        )
         val state = rememberTimePickerState(initialHour = cur?.hour ?: 8, initialMinute = cur?.minute ?: 0, is24Hour = true)
         AlertDialog(
             onDismissRequest = { picking = null },
             confirmButton = {
                 TextButton(onClick = {
                     val v = "%02d:%02d".format(state.hour, state.minute)
-                    if (which == "start") start = v else end = v
+                    when (which) {
+                        "start" -> start = v
+                        "end" -> end = v
+                        else -> alarmMin = minutesBefore(parseTime(start)!!, parseTime(v)!!)
+                    }
                     picking = null
                 }) { Text(L.ok) }
             },
@@ -233,6 +248,17 @@ private fun ShiftTypeDialog(initial: ShiftType, isNew: Boolean, onDismiss: () ->
                     label = { Text(L.breakMin) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                Row(
+                    Modifier.fillMaxWidth().clickable { alarmMin = if (alarmMin == null) 60 else null },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(L.alarm, modifier = Modifier.weight(1f))
+                    Switch(checked = alarmMin != null, onCheckedChange = { alarmMin = if (it) 60 else null })
+                }
+                alarmMin?.let { min ->
+                    TimeButton(L.alarmTime, alarmClock(start, min).orEmpty(), Modifier.fillMaxWidth()) { picking = "alarm" }
+                    Text(L.before(min), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 val preview = ShiftType(initial.id, name, short, color, start, end, breakMin.toIntOrNull() ?: 0)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ShortBadge(preview)
@@ -252,7 +278,7 @@ private fun ShiftTypeDialog(initial: ShiftType, isNew: Boolean, onDismiss: () ->
                 onClick = {
                     Store.upsertType(
                         ShiftType(initial.id, name.trim(), short.trim().ifBlank { name.trim().take(1) }, color, start, end,
-                            breakMin.toIntOrNull() ?: 0),
+                            breakMin.toIntOrNull() ?: 0, alarmMin),
                     )
                     onDismiss()
                 },
@@ -260,6 +286,12 @@ private fun ShiftTypeDialog(initial: ShiftType, isNew: Boolean, onDismiss: () ->
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(L.cancel) } },
     )
+}
+
+/** О котрій дзвонить будильник зміни з початком [start]; null — вимкнено. */
+private fun alarmClock(start: String, min: Int?): String? {
+    val t = parseTime(start)?.minusMinutes((min ?: return null).toLong()) ?: return null
+    return "%02d:%02d".format(t.hour, t.minute)
 }
 
 /** Кнопка часу: дрібний підпис над великим часом (у вузькому діалозі «Початок: 08:00» розривався на два рядки). */

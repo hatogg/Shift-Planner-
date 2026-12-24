@@ -40,6 +40,7 @@
 | 🗓️ **Calendar** | A full-screen month, swipe between months, a “today” button. Every day shows a coloured shift label; a dot means there's a note. |
 | ✏️ **Your own shifts** | Name, short label (D, N, M…), colour from a palette, start and end, break. A 20:00–08:00 night counts as 12 hours, not minus 12. |
 | 🔁 **Schedule templates** | 2/2, day-night-two-off, 5/2 or any cycle of your own. “Fill from template” lays it out from a chosen date for 1–12 months — overwriting or only into empty days. |
+| ⏰ **Alarm that follows the schedule** | Pick the time once per shift. It then rings by itself on working days only and moves when the schedule changes. A single day can be muted. |
 | 📝 **Notes** | For any day: “swap shifts”, “medical at 10:00”. The month's notes are listed under the calendar. |
 | 📊 **Statistics** | Shifts, hours and days off for the month, a breakdown by shift type and earnings at an hourly rate in your currency. |
 | 📱 **Widget** | Today's and next shift and the coming 7 days as a coloured strip, right on the home screen. |

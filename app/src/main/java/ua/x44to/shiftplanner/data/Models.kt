@@ -3,6 +3,7 @@ package ua.x44to.shiftplanner.data
 import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 /** Тип зміни: «Денна 08:00–20:00» тощо. color — ARGB. */
@@ -15,6 +16,8 @@ data class ShiftType(
     val start: String = "08:00",
     val end: String = "20:00",
     val breakMin: Int = 0,
+    /** Будильник: за скільки хвилин до початку зміни; null — не дзвонить. */
+    val alarmMin: Int? = null,
 ) {
     /** Тривалість у годинах; зміна, що закінчується наступного дня (20:00–08:00), рахується правильно. */
     fun hours(): Double {
@@ -33,6 +36,8 @@ data class ShiftType(
 data class DayEntry(
     val shiftId: String? = null,
     val note: String = "",
+    /** Не будити саме цього дня (обмінявся, відпустка). */
+    val noAlarm: Boolean = false,
 ) {
     fun isEmpty() = shiftId == null && note.isBlank()
 }
@@ -75,7 +80,23 @@ data class AppData(
         }
         return null
     }
+
+    /** Найближчий будильник після [after]. Він може бути й напередодні: зміна о 00:30, дзвінок о 23:00. */
+    fun nextAlarm(after: LocalDateTime): ShiftAlarm? = (0L..366L).mapNotNull { i ->
+        val d = after.toLocalDate().plusDays(i)
+        val e = entry(d)
+        val t = type(e.shiftId) ?: return@mapNotNull null
+        val min = t.alarmMin ?: return@mapNotNull null
+        val start = parseTime(t.start) ?: return@mapNotNull null
+        if (e.noAlarm) null else ShiftAlarm(d.atTime(start).minusMinutes(min.toLong()), d, t)
+    }.filter { it.at.isAfter(after) }.minByOrNull { it.at }
 }
+
+data class ShiftAlarm(val at: LocalDateTime, val date: LocalDate, val type: ShiftType)
+
+/** Скільки хвилин від дзвінка [alarm] до початку [start]; дзвінок «пізніше» за початок — це напередодні. */
+fun minutesBefore(start: LocalTime, alarm: LocalTime): Int =
+    Math.floorMod(Duration.between(alarm, start).toMinutes(), 24L * 60).toInt()
 
 fun parseTime(s: String): LocalTime? = try {
     LocalTime.parse(if (s.length == 4) "0$s" else s)

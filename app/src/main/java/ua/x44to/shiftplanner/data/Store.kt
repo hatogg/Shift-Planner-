@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import ua.x44to.shiftplanner.alarm.Alarms
 import ua.x44to.shiftplanner.widget.NextShiftWidget
 import java.io.File
 import java.time.LocalDate
@@ -44,6 +45,7 @@ object Store {
         val next = transform(_data.value)
         _data.value = next
         save(next)
+        Alarms.reschedule(app)
         scope.launch {
             try {
                 NextShiftWidget().updateAll(app)
@@ -103,7 +105,7 @@ object Store {
             val key = date.toString()
             val cur = map[key] ?: DayEntry()
             if (!overwrite && cur.shiftId != null) continue
-            val next = cur.copy(shiftId = p.steps[i % p.steps.size])
+            val next = cur.copy(shiftId = p.steps[i % p.steps.size], noAlarm = false)
             if (next.isEmpty()) map.remove(key) else map[key] = next
         }
         d.copy(days = map)
